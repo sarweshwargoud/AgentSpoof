@@ -39,7 +39,8 @@ Every box must have **pasted, reproducible proof** (test output, curl transcript
 ## Regression Gate, Data, Async, Observability & Security
 - [x] Phase 1 schema & migrations (tenants, api_keys, agents, traces, spans, budgets, cost_ledger, idempotency_keys, eval_runs, eval_results, judge_reviews, guardrail_events, outbox_events, alert_events) with justified indexes & RLS.
   - Proof (`pytest tests/unit/test_phase1_config_and_schema.py -v --cov=src/agentproof`): `6 passed`, `90.53%` coverage (upgrade -> inspect 14 tables & indexes -> downgrade -> upgrade; seed idempotent `{tenants: 2, api_keys: 4, agents: 2, budgets: 2}`; unique/check constraints verified; float money rejected).
-- [ ] Async worker (`arq`), retries, DLQ, transactional outbox, online monitoring + drift alert, Streamlit dashboard. *(Target: Phase 5)*
+- [x] Async worker (`arq`), retries, DLQ, transactional outbox, online monitoring + drift alert, Streamlit dashboard.
+  - Proof (`tests/integration/test_phase5_workers_monitoring_dashboard.py`): `POST /evals` returns `202` & runs off-request-path (`EvalResult` + `CostLedger` + `OutboxEvent`); over-budget `POST /evals` returns `402` w/ 0 rows; `dispatch_outbox_batch` retries then moves poison events to `dlq` + emits `outbox_dlq` alert; drift & attack-spike alerts trigger cleanly; `GET /reports/dashboard/summary` is tenant-isolated; human review queue resolves disagreements.
 - [ ] CLI/GitHub Action fails on statistically significant regression and passes on clean change; replay mode PR workflow & manual live workflow. *(Target: Phase 6)*
 - [ ] MCP server exposes `run_eval`, `get_report`, `check_guardrails`. *(Target: Phase 6)*
 - [ ] Load test shows 100+ req/s ingestion with zero duplicate rows. *(Target: Phase 6)*

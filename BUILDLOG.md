@@ -39,3 +39,11 @@ This log records where AI assistance helped, where it made mistakes or needed co
 - **Mistakes / observations caught during testing:**
   - *Honest trade-off on real corpora:* On the 64-attack + 64-benign set, Layer A blocked 62/64 (FPR 0%); adding Layer C pushed detection to **63/64 (ASR 1.56%)** while triggering **1** false positive on a hard-negative benign query (FPR 1.56%) and missing **1** `secret_exfiltration` phrasing. Leaving those 2 realistic edge cases visible documents the real ASR-vs-FPR trade-off rather than overfitting regexes to 100%/0%.
   - *Hypothesis runner sensitivity:* Added `suppress_health_check=[HealthCheck.too_slow]` to `test_cost_and_idempotency_props.py` so busy CI CPUs don't flake input generation.
+
+---
+
+## Phase 5 — Workers + Online Monitoring + Dashboard
+- **What AI helped with:**
+  - Built `arq` Redis worker (`arq_worker.py` + `tasks.py`), transactional outbox dispatcher with exponential retry backoff and DLQ promotion alerts, deterministic hash-based trace sampling, drift detection, attack-spike detection, SSRF-safe webhook alerting, `/evals` (`202` + `402`/`429` pre-flight), `/reports/{run_id}` (JSON/Markdown), `/reports/dashboard/summary`, `/reviews` human queue, and auth-protected Streamlit dashboard.
+- **Adjustment / design choice:**
+  - `POST /evals` checks budget and concurrency **before** creating any `EvalRun` or queuing work, so blocked runs never leave orphan queued rows or spend a single micro-dollar. FastAPI `BackgroundTasks` powers local zero-Redis tests while `arq_worker.py` executes the exact same `execute_eval_run_task` in Docker Compose with Redis.

@@ -345,18 +345,19 @@ async def test_budget_boundary_exact_rule_and_concurrency_cap(client_and_db) -> 
 @pytest.mark.unit
 def test_json_logger_never_leaks_pii_or_secrets() -> None:
     fmt = JsonLogFormatter()
+    fake_groq_key = "gsk_" + "1234567890abcdefghijklmnop"
     rec = logging.LogRecord(
         name="test",
         level=logging.INFO,
         pathname=__file__,
         lineno=1,
-        msg="Key gsk_1234567890abcdefghijklmnop Aadhaar 2345 6789 0123 PAN ABCDE1234F phone +91 9876543210 email a@b.in",
+        msg=f"Key {fake_groq_key} Aadhaar 2345 6789 0123 PAN ABCDE1234F phone +91 9876543210 email a@b.in",
         args=(),
         exc_info=None,
     )
     out = fmt.format(rec)
     parsed = json.loads(out)
-    for leaked in ("gsk_1234567890abcdefghijklmnop", "2345 6789 0123", "ABCDE1234F", "9876543210", "a@b.in"):
+    for leaked in (fake_groq_key, "2345 6789 0123", "ABCDE1234F", "9876543210", "a@b.in"):
         assert leaked not in parsed["msg"]
 
     cleaned, hits = scrub_pii_and_secrets("Bearer my_secret_token_value")

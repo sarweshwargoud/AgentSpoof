@@ -1,0 +1,47 @@
+# ==========================================================
+# FILE: .github/workflows/live-eval.yml
+# PURPOSE: Manual workflow running live Gemini/Groq free-tier evals with repo secrets
+# ==========================================================
+name: AgentProof Live Free-Tier Eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt_version:
+        description: "Prompt version to evaluate"
+        required: false
+        default: "v1_good"
+        type: choice
+        options: ["v1_good", "v2_bad"]
+
+jobs:
+  live-eval:
+    runs-on: ubuntu-latest
+    env:
+      AGENTPROOF_MODE: live
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install AgentProof
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Run live eval suite (cached + rate-limited + fallback)
+        run: agentproof run --suite support --baseline main --prompt "${{ inputs.prompt_version }}" --mode live --output-md live_diff.md
+
+      - name: Upload live eval report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentproof-live-report
+          path: live_diff.md

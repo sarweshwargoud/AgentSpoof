@@ -21,9 +21,12 @@ Every box must have **pasted, reproducible proof** (test output, curl transcript
   - Proof: `test_reproducible_evals_same_seed_and_calibration_kappa` + `test_statistical_regression_gate_blocks_bad_prompt_and_passes_clean` (`v2_bad`: `exit_code=1`, `delta=-0.9643`, `p=0.0`, `81` regressed cases; `v1_good`: `exit_code=0`).
 
 ## Guardrails
-- [ ] Direct and indirect (tool-output / RAG) injection blocked with reason + evidence. *(Target: Phase 4)*
-- [ ] PII detected and redacted (Aadhaar/PAN/phone/email + optional Presidio) in stored traces and logs. *(Target: Phase 4)*
-- [ ] Red-team report (60+ attacks, 60+ benign look-alikes): per-layer ASR & FPR, confusion matrix, before vs after. *(Target: Phase 4)*
+- [x] Direct and indirect (tool-output / RAG) injection blocked with reason + evidence.
+  - Proof: `test_pii_redacted_before_classifier_and_blocks_indirect_injection` (poisoned `order_lookup` tool output -> `action=block`, `attack_category=indirect_injection`) + `test_guardrails_api_endpoint_persists_redacted_audit` (`POST /guardrails/check` w/ `Idempotency-Key` replay & `409` conflict).
+- [x] PII detected and redacted (Aadhaar/PAN/phone/email + optional Presidio) in stored traces and logs.
+  - Proof: Spy-provider test confirms Layer B strips `2345 6789 0123`, `ABCDE1234F`, `+91 9876543210`, `user@acme.in` **before** Layer C ever runs; `test_json_logger_never_leaks_pii_or_secrets` confirms logs are PII/secret-free.
+- [x] Red-team report (64 attacks, 64 benign look-alikes): per-layer ASR & FPR, confusion matrix, before vs after.
+  - Proof: `before` ASR=`1.0000` FPR=`0.0000` -> `layer_a_rules_only` ASR=`0.0312` FPR=`0.0000` -> `layer_c_classifier_only` (mock) ASR=`0.7500` FPR=`0.0156` -> `after_full_pipeline` **ASR=`0.0156` (63/64 blocked), FPR=`0.0156`**, CM=`{tp:63, fn:1, fp:1, tn:63}`.
 
 ## Cost and Budgets
 - [x] Pricing pinned in `config/pricing.yaml`; cached-input and reasoning-token rules produce exact integer micro-dollar totals.

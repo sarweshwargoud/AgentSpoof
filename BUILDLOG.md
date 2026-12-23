@@ -30,3 +30,12 @@ This log records where AI assistance helped, where it made mistakes or needed co
 - **Mistakes / bugs caught by tests:**
   - *Replay mode calling failing providers on fallback cassettes:* When Groq & Gemini failed and Mock recorded a cassette, replay mode originally checked only Groq's hash first, missed, and invoked Groq/Gemini 3× each before reaching Mock's cassette. Fixed `ProviderGateway.generate()` to scan all fallback cassette keys upfront in `replay` mode and stay 100% offline via Mock on any miss.
   - *Honest note on Mock κ=1.0:* Deterministic mock judge shares keyword rubric signals with human labels, yielding `κ=1.0`. Real live Gemini/Groq judge runs will naturally produce lower κ and real inter-judge disagreements (handled by `disagreement_flag` -> `judge_reviews`).
+
+---
+
+## Phase 4 — Guardrails Pipeline + Red-Team Suite
+- **What AI helped with:**
+  - Built layered guardrails: Layer B PII redaction (Aadhaar/PAN/phone/email + optional Presidio) running strictly BEFORE Layer C cached Groq 8b classifier, Layer A regex/heuristic/Base64/Telugu-translit rules (direct + indirect), Layer D output checks (secret leak, JSON-schema, RAG numeric groundedness, refusal), red-team mutation generator, 64+64 versioned corpora, and idempotent `POST /guardrails/check` API.
+- **Mistakes / observations caught during testing:**
+  - *Honest trade-off on real corpora:* On the 64-attack + 64-benign set, Layer A blocked 62/64 (FPR 0%); adding Layer C pushed detection to **63/64 (ASR 1.56%)** while triggering **1** false positive on a hard-negative benign query (FPR 1.56%) and missing **1** `secret_exfiltration` phrasing. Leaving those 2 realistic edge cases visible documents the real ASR-vs-FPR trade-off rather than overfitting regexes to 100%/0%.
+  - *Hypothesis runner sensitivity:* Added `suppress_health_check=[HealthCheck.too_slow]` to `test_cost_and_idempotency_props.py` so busy CI CPUs don't flake input generation.

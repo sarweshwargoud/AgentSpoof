@@ -15,7 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from agentproof import __version__
-from agentproof.api.routes import budgets, system, traces
+from agentproof.api.routes import budgets, guardrails, system, traces
 from agentproof.config import get_settings, load_gate_config
 from agentproof.logging import configure_logging, get_logger, trace_id_var
 from agentproof.metrics import HTTP_REQUEST_LATENCY_SECONDS, HTTP_REQUESTS_TOTAL
@@ -111,6 +111,7 @@ def create_app(rate_limiter: TenantRateLimiter | None = None) -> FastAPI:
     app.include_router(system.router)
     app.include_router(traces.router)
     app.include_router(budgets.router)
+    app.include_router(guardrails.router)
 
     return app
 

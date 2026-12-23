@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from agentproof.cost.pricing import PricingCalculator
@@ -70,7 +70,7 @@ def test_reasoning_tokens_billed_identically_to_output_tokens(
 
 
 @pytest.mark.property
-@settings(max_examples=200)
+@settings(max_examples=200, suppress_health_check=[HealthCheck.too_slow])
 @given(
     model=st.sampled_from(_MODELS),
     base=st.integers(min_value=0, max_value=500_000),

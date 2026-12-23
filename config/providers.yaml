@@ -1,0 +1,60 @@
+# ==========================================================
+# FILE: config/providers.yaml   PURPOSE: Free-tier rate limits, retries & fallback config
+# PART OF FLOW: Free-Tier LLM Gateway (Phase 3)
+# ==========================================================
+# [FREE-TIER] Free-tier API limits (RPM/TPM/RPD) change periodically without notice.
+# We keep conservative defaults here so live runs never burn quotas or trigger 429 storms.
+# Adjust upward only after verifying your current AI Studio / Groq Console quota.
+
+schema_version: "1.0"
+
+# Order tried when a call fails and its circuit breaker trips:
+# Groq (fast) -> Gemini (strong backup) -> Mock (keeps tests/demo alive safely)
+fallback_order:
+  - "groq"
+  - "gemini"
+  - "mock"
+
+# Cache identical requests (SHA-256 of model + prompt + params) so reruns cost 0 API calls
+cache:
+  enabled: true
+  ttl_seconds: 604800   # 7 days
+
+# Retry rules for transient HTTP 429 (rate limit) and 5xx (server errors)
+retry:
+  max_attempts: 3
+  base_delay_seconds: 0.5
+  max_delay_seconds: 8.0
+  jitter_ratio: 0.25    # Randomizes delay +/-25% to avoid thundering herd
+
+# Circuit breaker: stops hammering a failing provider so requests fail over quickly
+circuit_breaker:
+  failure_threshold: 3      # Open breaker after 3 consecutive failures
+  recovery_timeout_sec: 30  # Wait 30s before sending 1 half-open probe call
+  half_open_successes: 2    # Close breaker again after 2 consecutive successes
+
+providers:
+  groq:
+    default_model: "groq/llama-3.3-70b-versatile"
+    fast_model: "groq/llama-3.1-8b-instant"
+    timeout_seconds: 20
+    # Conservative free-tier token-bucket limits (per minute & per day)
+    rpm: 20
+    tpm: 6000
+    rpd: 1000
+
+  gemini:
+    default_model: "gemini/gemini-2.5-flash"
+    fast_model: "gemini/gemini-2.5-flash-lite"
+    timeout_seconds: 30
+    rpm: 10
+    tpm: 250000
+    rpd: 250
+
+  mock:
+    default_model: "mock/agentproof-mock-v1"
+    fast_model: "mock/agentproof-mock-v1"
+    timeout_seconds: 5
+    rpm: 10000
+    tpm: 10000000
+    rpd: 1000000

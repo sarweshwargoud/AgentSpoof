@@ -1,0 +1,33 @@
+# ==========================================================
+# FILE: capstone.yaml   PURPOSE: Submission pack manifest (PDF Section 12 & 14)
+# Used by automated evaluators to boot, seed, test, and probe AgentProof.
+# ==========================================================
+
+name: agentproof
+version: "0.1.0"
+description: "Eval, Guardrail & Cost Gateway for Production AI Agents (Gemini + Groq Free Tier Ready)"
+
+# One-command run & seed (Phase 1 Docker stack)
+run: "docker compose up --build -d"
+seed: "python scripts/seed.py"
+test: "pytest --cov=src/agentproof --cov-fail-under=80"
+
+base_url: "http://localhost:8000"
+
+endpoints:
+  health: "/health"
+  ready: "/ready"
+  metrics: "/metrics"
+  traces: "/traces"
+  guardrails: "/guardrails/check"
+  evals: "/evals"
+  reports: "/reports/{run_id}"
+  budgets: "/budgets/{month_key}"
+
+required_files:
+  - "README.md"
+  - "capstone.yaml"
+  - "EVIDENCE.md"
+  - "BUILDLOG.md"
+  - "docs/DESIGN.md"
+  - ".env.example"

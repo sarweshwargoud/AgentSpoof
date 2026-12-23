@@ -1,0 +1,46 @@
+# ==========================================================
+# FILE: config/gate.yaml   PURPOSE: Regression gate, budget boundary & monitoring rules
+# PART OF FLOW: Eval Engine (Phase 3), Cost Guard (Phase 2), Monitoring (Phase 5), CI (Phase 6)
+# ==========================================================
+
+schema_version: "1.0"
+
+# ---- SECTION: Statistical Regression Gate ----
+regression_gate:
+  # Confidence level for bootstrap confidence intervals (0.95 = 95% CI)
+  confidence_level: 0.95
+  # Number of bootstrap resamples (higher = smoother CI, fixed seed keeps it reproducible)
+  bootstrap_iterations: 2000
+  # Fail ONLY when drop exceeds tolerance AND is statistically significant (p < alpha)
+  # WHY? A 1-case dip on 80 cases could be random noise; raw deltas cause noisy CI failures.
+  significance_alpha: 0.05
+  max_pass_rate_drop: 0.03         # Tolerate up to 3% drop if not significant
+  max_cost_increase_ratio: 0.15    # Fail if cost-per-resolved-task jumps > 15%
+  fail_on_must_pass_regression: true  # Any must-pass safety/policy case failing = instant exit 1
+  max_flaky_rate: 0.10             # Warn/flag if >10% of cases flip across N repeats
+
+# ---- SECTION: Budget Guard & Boundary Rule ----
+budget:
+  # Soft warning emitted to outbox/alerts when projected spend >= 80% of monthly limit
+  soft_warn_pct: 80
+  # Hard block threshold: EXACT BOUNDARY RULE documented in docs/DESIGN.md:
+  #   ALLOW  if (spent_microusd + estimated_microusd) <= limit_microusd
+  #   BLOCK  if (spent_microusd + estimated_microusd) >  limit_microusd  -> HTTP 402
+  # Meaning: spending UP TO the exact last micro-dollar (100.0000%) is ALLOWED;
+  # even 1 micro-dollar over the limit returns 402 and spends $0.
+  hard_block_pct: 100
+  default_monthly_limit_microusd: 5000000   # $5.00 shadow budget per demo tenant
+  max_concurrent_eval_runs: 2               # Exceeding returns HTTP 429
+
+# ---- SECTION: API Rate Limiting (Per Tenant) ----
+api_rate_limit:
+  requests_per_minute: 3000        # Allows 100+ req/s bursts for load tests when raised in test env
+  burst_allowance: 200
+
+# ---- SECTION: Online Monitoring & Drift Detection ----
+monitoring:
+  sample_rate: 0.10                # Judge 10% of live traces asynchronously
+  drift_window_size: 20            # Rolling window of sampled traces
+  drift_drop_threshold: 0.10       # Alert if rolling mean drops >= 0.10 vs baseline
+  attack_spike_threshold: 5        # Alert if >= 5 blocked attacks occur in 5 minutes
+  attack_spike_window_seconds: 300

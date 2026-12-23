@@ -1,0 +1,115 @@
+# ==========================================================
+# FILE: docker-compose.yml   PURPOSE: One-command local stack (PDF Section 12)
+# Services: postgres, redis, api, worker, dashboard
+# ==========================================================
+
+services:
+  # ---- SECTION: PostgreSQL (primary DB with Row-Level Security) ----
+  postgres:
+    image: postgres:16-alpine
+    container_name: agentproof-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agentproof}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentproof}
+      POSTGRES_DB: ${POSTGRES_DB:-agentproof}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agentproof} -d ${POSTGRES_DB:-agentproof}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---- SECTION: Redis (arq job queue, cache, rate limiter) ----
+  redis:
+    image: redis:7-alpine
+    container_name: agentproof-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---- SECTION: FastAPI Gateway (runs migrations + seed on boot) ----
+  api:
+    build:
+      context: .
+      target: runtime
+    container_name: agentproof-api
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      AGENTPROOF_MODE: ${AGENTPROOF_MODE:-replay}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-agentproof}:${POSTGRES_PASSWORD:-agentproof}@postgres:5432/${POSTGRES_DB:-agentproof}
+      DATABASE_SYNC_URL: postgresql+psycopg2://${POSTGRES_USER:-agentproof}:${POSTGRES_PASSWORD:-agentproof}@postgres:5432/${POSTGRES_DB:-agentproof}
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             python scripts/seed.py &&
+             uvicorn agentproof.api.main:app --host 0.0.0.0 --port 8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---- SECTION: Async Background Worker (arq: evals, outbox, monitoring) ----
+  worker:
+    build:
+      context: .
+      target: runtime
+    container_name: agentproof-worker
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      AGENTPROOF_MODE: ${AGENTPROOF_MODE:-replay}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-agentproof}:${POSTGRES_PASSWORD:-agentproof}@postgres:5432/${POSTGRES_DB:-agentproof}
+      DATABASE_SYNC_URL: postgresql+psycopg2://${POSTGRES_USER:-agentproof}:${POSTGRES_PASSWORD:-agentproof}@postgres:5432/${POSTGRES_DB:-agentproof}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["arq", "agentproof.workers.arq_worker.WorkerSettings"]
+
+  # ---- SECTION: Auth-Protected Streamlit Dashboard ----
+  dashboard:
+    build:
+      context: .
+      target: runtime
+    container_name: agentproof-dashboard
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DASHBOARD_API_BASE_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    command: >
+      sh -c "streamlit run src/agentproof/dashboard/app.py
+             --server.address 0.0.0.0
+             --server.port 8501"
+
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,46 @@
+# ==========================================================
+# FILE: .gitignore   PURPOSE: Keep secrets, caches, and temp files out of git
+# PART OF FLOW: Phase 1 (repo hygiene & security baseline)
+# ==========================================================
+
+# [SECURITY] Never commit real API keys or local secrets
+.env
+.env.*
+!.env.example
+
+# Python bytecode & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local databases & response caches (re-created by seed/tests)
+*.db
+*.sqlite
+*.sqlite3
+.agentproof_cache/
+data/vector_store/
+
+# Test & coverage outputs
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+.hypothesis/
+
+# IDE & OS clutter
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated runtime logs
+*.log
+logs/

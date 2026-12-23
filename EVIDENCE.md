@@ -1,0 +1,35 @@
+# EVIDENCE — Contract Verification (PDF Section 7)
+
+Every box must have **pasted, reproducible proof** (test output, curl transcript, log line, or CI link) before final submission. Claims without evidence score as not done.
+
+---
+
+## Tracing
+- [ ] A trace is stored exactly once under retries (same id + payload); conflicting payload -> 409. *(Target: Phase 2)*
+- [ ] Spans record tokens, latency, model and status; tenants never see each other's traces. *(Target: Phase 2 & 5)*
+
+## Evals
+- [ ] 80+ case golden set (exceeds 40+ baseline), versioned; every run stores seed, prompt hash, model id, dataset version. *(Target: Phase 3)*
+- [ ] Deterministic graders incl. correct-tool-and-args check; same seed + mock judge = identical scores. *(Target: Phase 3)*
+- [ ] Judge calibrated on 30 hand-labelled outputs: agreement % and Cohen's kappa reported, limits documented. *(Target: Phase 3)*
+- [ ] Multi-judge ensemble (Gemini + Groq + Mock), position-swap A/B, self-preference check, bootstrap 95% CI, flaky-case detection. *(Target: Phase 3)*
+
+## Guardrails
+- [ ] Direct and indirect (tool-output / RAG) injection blocked with reason + evidence. *(Target: Phase 4)*
+- [ ] PII detected and redacted (Aadhaar/PAN/phone/email + optional Presidio) in stored traces and logs. *(Target: Phase 4)*
+- [ ] Red-team report (60+ attacks, 60+ benign look-alikes): per-layer ASR & FPR, confusion matrix, before vs after. *(Target: Phase 4)*
+
+## Cost and Budgets
+- [ ] Pricing pinned in `config/pricing.yaml`; cached-input and reasoning-token rules produce exact integer micro-dollar totals. *(Target: Phase 2)*
+- [ ] Budget boundary documented (`<= limit` allow, `> limit` 402); 80% soft alert; over-budget run returns 402/429 and spends nothing. *(Target: Phase 2)*
+- [ ] Model router experiment cost vs pass-rate chart. *(Target: Phase 3)*
+
+## Regression Gate, Data, Async, Observability & Security
+- [x] Phase 1 schema & migrations (tenants, api_keys, agents, traces, spans, budgets, cost_ledger, idempotency_keys, eval_runs, eval_results, judge_reviews, guardrail_events, outbox_events, alert_events) with justified indexes & RLS.
+  - Proof (`pytest tests/unit/test_phase1_config_and_schema.py -v --cov=src/agentproof`): `6 passed`, `90.53%` coverage (upgrade -> inspect 14 tables & indexes -> downgrade -> upgrade; seed idempotent `{tenants: 2, api_keys: 4, agents: 2, budgets: 2}`; unique/check constraints verified; float money rejected).
+- [ ] Async worker (`arq`), retries, DLQ, transactional outbox, online monitoring + drift alert, Streamlit dashboard. *(Target: Phase 5)*
+- [ ] CLI/GitHub Action fails on statistically significant regression and passes on clean change; replay mode PR workflow & manual live workflow. *(Target: Phase 6)*
+- [ ] MCP server exposes `run_eval`, `get_report`, `check_guardrails`. *(Target: Phase 6)*
+- [ ] Load test shows 100+ req/s ingestion with zero duplicate rows. *(Target: Phase 6)*
+- [ ] Secrets scan clean, SSRF guard tested, pytest >= 80% coverage, Hypothesis property tests & concurrency double-submit test pass. *(Target: Phase 2–6)*
+- [ ] README + architecture diagram + reading order + glossary + `docs/REPORT.md` + `docs/VIVA_CHEATSHEET.md`. *(Target: Phase 6)*

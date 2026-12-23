@@ -12,3 +12,12 @@ This log records where AI assistance helped, where it made mistakes or needed co
   - *Free-tier billing illusion:* Free-tier Gemini and Groq keys invoice `$0`, which would make budget guards and router charts meaningless if we stored literal zeros. Switched to documented **shadow list-price micro-dollars** in `config/pricing.yaml` while explicitly tagging `is_free_tier_shadow: true`.
   - *Free-tier privacy risk:* Realized running Layer C (Groq 8b LLM classifier) before Layer B (PII redaction) would leak Aadhaar/PAN/phone numbers to a free external API. Ordered Layer B strictly before Layer C in `docs/DESIGN.md`.
 - **Verification:** Checked via `pytest tests/unit/test_phase1_config_and_schema.py` (see output in Phase 1 summary).
+
+---
+
+## Phase 2 — Ingestion + Cost Engine
+- **What AI helped with:**
+  - Built structured JSON logging (`trace_id` + PII/secret scrubber), Prometheus `/metrics`, API-key auth + RBAC, sliding-window rate limiter, SSRF guard, exact integer micro-dollar calculator, budget boundary guard (`80%` warn / `<= limit` allow / `> limit` `402` / concurrency `429`), transactional outbox, `Idempotency-Key` service, idempotent `POST /traces`, Hypothesis property tests, and concurrent double-submit integration test.
+- **Mistakes / adjustments caught during Phase 2:**
+  - *Circular import:* `services/__init__.py` eagerly imported `traces.py` while `traces.py` imported `cost/budget.py` which imported `services/outbox.py`. Fixed by keeping `services/__init__.py` lightweight (no eager re-exports).
+  - *Coverage undercounting async SQLAlchemy:* Coverage initially reported `77%` because `coverage.py` doesn't trace inside SQLAlchemy's `greenlet` bridges by default. Added `concurrency = ["greenlet", "thread"]` to `[tool.coverage.run]` in `pyproject.toml`.

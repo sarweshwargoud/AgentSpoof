@@ -97,6 +97,7 @@ markers = [
 [tool.coverage.run]
 source = ["src/agentproof"]
 branch = true
+concurrency = ["greenlet", "thread"]
 omit = [
     "src/agentproof/dashboard/*",
 ]
@@ -112,4 +113,4 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
-ignore = ["E501"]
+ignore = ["E501", "B008"]

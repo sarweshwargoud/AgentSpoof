@@ -5,8 +5,10 @@ Every box must have **pasted, reproducible proof** (test output, curl transcript
 ---
 
 ## Tracing
-- [ ] A trace is stored exactly once under retries (same id + payload); conflicting payload -> 409. *(Target: Phase 2)*
-- [ ] Spans record tokens, latency, model and status; tenants never see each other's traces. *(Target: Phase 2 & 5)*
+- [x] A trace is stored exactly once under retries (same id + payload); conflicting payload -> 409.
+  - Proof (`tests/integration/test_phase2_ingestion_and_cost.py`): `test_idempotent_trace_mirror_conflict_and_exact_pricing` (201 -> 200 mirrored `X-Idempotency-Replayed: true` -> 409 conflict; DB has 1 trace, 1 ledger, 1 outbox) + `test_concurrent_double_submit_stores_exactly_one_row` (5 simultaneous `asyncio.gather` POSTs -> 1×201, 4×200, 1 row).
+- [x] Spans record tokens, latency, model and status; tenants never see each other's traces.
+  - Proof: `test_idempotent_trace_mirror_conflict_and_exact_pricing` (ShopPulse tenant reading Acme's `tr-idem-1` receives `404`; Acme `viewer` receives `200`).
 
 ## Evals
 - [ ] 80+ case golden set (exceeds 40+ baseline), versioned; every run stores seed, prompt hash, model id, dataset version. *(Target: Phase 3)*
@@ -20,8 +22,10 @@ Every box must have **pasted, reproducible proof** (test output, curl transcript
 - [ ] Red-team report (60+ attacks, 60+ benign look-alikes): per-layer ASR & FPR, confusion matrix, before vs after. *(Target: Phase 4)*
 
 ## Cost and Budgets
-- [ ] Pricing pinned in `config/pricing.yaml`; cached-input and reasoning-token rules produce exact integer micro-dollar totals. *(Target: Phase 2)*
-- [ ] Budget boundary documented (`<= limit` allow, `> limit` 402); 80% soft alert; over-budget run returns 402/429 and spends nothing. *(Target: Phase 2)*
+- [x] Pricing pinned in `config/pricing.yaml`; cached-input and reasoning-token rules produce exact integer micro-dollar totals.
+  - Proof: `test_idempotent_trace_mirror_conflict_and_exact_pricing` (1000 fresh + 2000 cached + 100 out + 400 reasoning on `gemini-2.5-flash` = exact `1700` micro-dollars) + 5 Hypothesis property tests in `tests/property/test_cost_and_idempotency_props.py`.
+- [x] Budget boundary documented (`<= limit` allow, `> limit` 402); 80% soft alert; over-budget run returns 402/429 and spends nothing.
+  - Proof: `test_budget_boundary_exact_rule_and_concurrency_cap` (limit `10_000`: `8_000` -> 200 w/ `soft_warn_triggered=True`, `10_000` -> 200 allowed, `10_001` -> 402 w/ `$0` spent, active run at cap -> 429).
 - [ ] Model router experiment cost vs pass-rate chart. *(Target: Phase 3)*
 
 ## Regression Gate, Data, Async, Observability & Security

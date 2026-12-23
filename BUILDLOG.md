@@ -56,3 +56,10 @@ This log records where AI assistance helped, where it made mistakes or needed co
 - **Mistakes / honest catches during Phase 6:**
   - *Secret scanner caught test fixture:* `scripts/secret_scan.py` flagged a literal dummy `gsk_...` string in `test_phase2_ingestion_and_cost.py`. Replaced with runtime string concatenation so the entire repo passes with **0 findings** and zero allowlist exclusions.
   - *Honest load-test note:* On single-writer SQLite (`aiosqlite`), `scripts/bench_ingestion.py` hit `32.81 req/s` with `0` duplicates across 300 concurrent requests (`200` unique + `100` retries). Reaching `100+ req/s` requires pooled PostgreSQL (`docker compose up` + `loadtests/locustfile.py`), documented honestly in `docs/REPORT.md` and `EVIDENCE.md`.
+
+---
+
+## Live Smoke Run (Google AI Studio — `gemini-3.5-flash-lite`)
+- **Finding 1 (deprecated model IDs):** Google returned `404` on `gemini-2.5-flash` and `gemini-2.5-flash-lite` for new keys, recommending `gemini-3.5-flash-lite`. Updated `config/pricing.yaml`, `config/providers.yaml`, and `GeminiProvider.default_model` accordingly. `gemini-3.5-flash` returned transient `503`, confirming retry/fallback design is essential.
+- **Finding 2 (brittle keyword grader vs LLM judge):** On 5 live calls (`204 micro-USD` total shadow cost, `5/5` cache hits on rerun), Gemini answered all 5 accurately (including fluent Telugu-Hinglish on `te-ord-01`), yet strict substring checks scored `3/5` because `"I have successfully initiated the refund"` != `"Refund initiated"` and `"cannot fulfill"` != `"cannot share"`. Proves **why** AgentProof pairs deterministic tool checks with a calibrated LLM judge!
+- **Security:** API key was passed only via ephemeral environment variable, never stored in git or `.env.example`, and `scripts/secret_scan.py .` verified 0 secrets.

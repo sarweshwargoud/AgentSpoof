@@ -25,7 +25,7 @@ class GeminiProvider(LLMProvider):
     def __init__(
         self,
         api_key: str,
-        default_model: str = "gemini/gemini-2.5-flash",
+        default_model: str = "gemini/gemini-3.5-flash-lite",
         timeout_seconds: float = 30.0,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:

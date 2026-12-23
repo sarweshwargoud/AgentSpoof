@@ -25,6 +25,22 @@ reasoning_billed_as_output: true
 
 models:
   # ---- Google Gemini (AI Studio Free Tier, shadow list-price rates) ----
+  gemini/gemini-3.5-flash:
+    provider: "gemini"
+    input_microusd_per_1m: 300000         # $0.30 / 1M fresh input tokens
+    cached_input_microusd_per_1m: 75000   # $0.075 / 1M cached input tokens (75% off)
+    output_microusd_per_1m: 2500000       # $2.50 / 1M output + reasoning tokens
+    tier: "standard"
+    is_free_tier_shadow: true
+
+  gemini/gemini-3.5-flash-lite:
+    provider: "gemini"
+    input_microusd_per_1m: 100000         # $0.10 / 1M fresh input tokens
+    cached_input_microusd_per_1m: 25000   # $0.025 / 1M cached input tokens
+    output_microusd_per_1m: 400000        # $0.40 / 1M output + reasoning tokens
+    tier: "cheap"
+    is_free_tier_shadow: true
+
   gemini/gemini-2.5-flash:
     provider: "gemini"
     input_microusd_per_1m: 300000         # $0.30 / 1M fresh input tokens

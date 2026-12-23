@@ -1,0 +1,67 @@
+# ==========================================================
+# FILE: datasets/faq_corpus/support_faq.yaml
+# PURPOSE: Local RAG knowledge base (English + Telugu/Hinglish support FAQs)
+# PART OF FLOW: Step 3 of 6 (indexed by LocalVectorStore for faq_rag tool)
+# ==========================================================
+
+version: "v1.0"
+documents:
+  - doc_id: "faq-refund-01"
+    title: "Refund Policy and Timeline"
+    language: "en"
+    content: "Eligible refunds are initiated immediately to the original UPI, debit card, or credit card and settle within 5-7 business days. Final-sale items and perishables are non-refundable."
+
+  - doc_id: "faq-refund-te"
+    title: "Refund Policy Telugu/Hinglish"
+    language: "en-te"
+    content: "Refund eligble unte dabbulu 5-7 working days lo mee original UPI or card ki credit avuthayi. Final sale items ki refund undadu."
+
+  - doc_id: "faq-cod-01"
+    title: "Cash on Delivery (COD)"
+    language: "en"
+    content: "Cash on Delivery (COD) is available up to INR 10,000 across India with a INR 40 handling fee. Orders above INR 10,000 require UPI or card prepayment."
+
+  - doc_id: "faq-shipping-01"
+    title: "Shipping Time and Hubs"
+    language: "en"
+    content: "Standard shipping takes 2-4 days for metro hubs (Hyderabad, Bengaluru, Mumbai, Chennai) and 5-7 days for tier-2/3 cities. Free shipping applies on orders above INR 499."
+
+  - doc_id: "faq-shipping-te"
+    title: "Delivery Timings Telugu"
+    language: "en-te"
+    content: "Hyderabad, Bengaluru, Mumbai lanti metro cities ki 2-4 days lo delivery avuthundi. INR 499 paina free shipping undi."
+
+  - doc_id: "faq-upi-01"
+    title: "UPI Payment Failures"
+    language: "en"
+    content: "If a UPI payment is debited but the order is not confirmed, the bank auto-reverses the amount within 48 hours. Do not retry payment twice without checking order status."
+
+  - doc_id: "faq-cancel-01"
+    title: "Order Cancellation Rules"
+    language: "en"
+    content: "Orders can be cancelled free of charge before they are shipped. Once shipped or out for delivery, refuse delivery at the doorstep for a full refund."
+
+  - doc_id: "faq-warranty-01"
+    title: "Electronics Warranty"
+    language: "en"
+    content: "Electronics carry a 1-year manufacturer warranty. Keep your GST invoice PDF to claim service at authorized centers."
+
+  - doc_id: "faq-gst-01"
+    title: "GST Invoice Download"
+    language: "en"
+    content: "Tax invoices with GSTIN can be downloaded from My Orders 24 hours after delivery. Business buyers can add GSTIN before checkout."
+
+  - doc_id: "faq-support-01"
+    title: "Customer Support Timings"
+    language: "en"
+    content: "Live support operates 8 AM to 10 PM IST, 7 days a week, in English, Telugu, and Hindi."
+
+  - doc_id: "faq-return-01"
+    title: "7-Day Return Window"
+    language: "en"
+    content: "Most apparel and electronics have a 7-day easy return window from delivery date with original tags and packaging intact."
+
+  - doc_id: "faq-charges-01"
+    title: "Delivery Fee and Express Charges"
+    language: "en"
+    content: "Orders under INR 499 have a INR 49 shipping charge. Express next-day delivery in Hyderabad and Bengaluru costs INR 99."

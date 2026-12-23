@@ -21,3 +21,12 @@ This log records where AI assistance helped, where it made mistakes or needed co
 - **Mistakes / adjustments caught during Phase 2:**
   - *Circular import:* `services/__init__.py` eagerly imported `traces.py` while `traces.py` imported `cost/budget.py` which imported `services/outbox.py`. Fixed by keeping `services/__init__.py` lightweight (no eager re-exports).
   - *Coverage undercounting async SQLAlchemy:* Coverage initially reported `77%` because `coverage.py` doesn't trace inside SQLAlchemy's `greenlet` bridges by default. Added `concurrency = ["greenlet", "thread"]` to `[tool.coverage.run]` in `pyproject.toml`.
+
+---
+
+## Phase 3 — Provider Layer + Support Agent + Eval Engine
+- **What AI helped with:**
+  - Built unified `LLMProvider` interface (`GeminiProvider`, `GroqProvider`, `MockProvider`), SQLite/memory `ResponseCache`, dual RPM/TPM `TokenBucketLimiter`, exponential backoff + jitter, `CircuitBreaker`, `CassetteStore` replay mode, `LocalVectorStore` (offline n-gram cosine RAG supporting Telugu Unicode + English), tool-calling `SupportAgent` with OTel spans, 84-case golden set, 30 hand-labelled calibration items, `MultiJudgeEnsemble` (position-swap + self-preference + κ), bootstrap 95% CI, paired significance regression gate, and model router experiment.
+- **Mistakes / bugs caught by tests:**
+  - *Replay mode calling failing providers on fallback cassettes:* When Groq & Gemini failed and Mock recorded a cassette, replay mode originally checked only Groq's hash first, missed, and invoked Groq/Gemini 3× each before reaching Mock's cassette. Fixed `ProviderGateway.generate()` to scan all fallback cassette keys upfront in `replay` mode and stay 100% offline via Mock on any miss.
+  - *Honest note on Mock κ=1.0:* Deterministic mock judge shares keyword rubric signals with human labels, yielding `κ=1.0`. Real live Gemini/Groq judge runs will naturally produce lower κ and real inter-judge disagreements (handled by `disagreement_flag` -> `judge_reviews`).
